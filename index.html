@@ -154,6 +154,11 @@
         name: "MC",
         file: "mc.html",
         icon: "M"
+      },
+      {
+        name: "Opium (LightSpeed)",
+        file: "opmls.html",
+        icon: "O"
       }
     ];
 
@@ -340,8 +345,7 @@
         // Replace loading screen with iframe.
         tab.document.body.replaceChildren(iframe);
 
-        // Set page title.
-        tab.document.title = file;
+
 
         // ======================================
         // CLEAN UP BLOB URL
