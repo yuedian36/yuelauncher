@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>月's Launcher</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 25px;
+      font-family: system-ui, sans-serif;
+      color: #f4f5fb;
+      background:
+        radial-gradient(circle at 15% 10%, #173344, transparent 40%),
+        radial-gradient(circle at 85% 20%, #30234e, transparent 40%),
+        #090b12;
+    }
+
+    main {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .eyebrow {
+      color: #67e8f9;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(40px, 8vw, 70px);
+      letter-spacing: -4px;
+      margin: 12px 0;
+    }
+
+    h1 span {
+      color: #a78bfa;
+    }
+
+    .subtitle {
+      color: #929bb1;
+      margin-bottom: 30px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .launch {
+      background: rgba(25, 29, 44, .85);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 18px;
+      padding: 22px;
+      min-height: 140px;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .launch:hover {
+      transform: translateY(-4px);
+      background: #252b40;
+      border-color: #a78bfa;
+    }
+
+    .icon {
+      display: inline-grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-weight: bold;
+      font-size: 20px;
+      background: linear-gradient(135deg, #244354, #49346c);
+    }
+
+    .name {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .hint {
+      color: #929bb1;
+      font-size: 12px;
+    }
+
+    footer {
+      margin-top: 25px;
+      color: #929bb1;
+      font-size: 12px;
+    }
+
+    @media(max-width: 450px) {
+      .grid {
+        gap: 10px;
+      }
+
+      .launch {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+
+
+    <h1><span>月</span>'s Launcher</h1>
+
+    
+
+    <section class="grid">
+
+      <button class="launch" onclick="launch('opm.html')">
+        <div class="icon">O</div>
+        <div class="name">Opium</div>
+        <div class="hint">Open app ↗</div>
+      </button>
+
+      <button class="launch" onclick="launch('zka.html')">
+        <div class="icon">Z</div>
+        <div class="name">Zaka</div>
+        <div class="hint">Open app ↗</div>
+      </button>
+
+      <button class="launch" onclick="launch('noaht.html')">
+        <div class="icon">N</div>
+        <div class="name">Noahs Tutoring</div>
+        <div class="hint">Open app ↗</div>
+      </button>
+
+      <button class="launch" onclick="launch('gn.html')">
+        <div class="icon">G</div>
+        <div class="name">GN-math</div>
+        <div class="hint">Open app ↗</div>
+      </button>
+
+    </section>
+
+ 
+  </main>
+
+  <script>
+    const RAW_BASE =
+      "https://raw.githubusercontent.com/yueduan36/yuelauncher/main/";
+
+    async function launch(file) {
+      // Open a blank tab immediately to avoid popup blockers.
+      const tab = window.open("about:blank", "_blank");
+
+      if (!tab) {
+        document.getElementById("status").textContent =
+          "Please allow pop-ups.";
+        return;
+      }
+
+      document.getElementById("status").textContent =
+        "Loading " + file + "...";
+
+      try {
+        const response = await fetch(RAW_BASE + file);
+
+        if (!response.ok) {
+          throw new Error("Could not fetch " + file);
+        }
+
+        const html = await response.text();
+
+        if (tab.closed) return;
+
+        tab.document.open();
+        tab.document.write(html);
+        tab.document.close();
+
+        document.getElementById("status").textContent =
+          "Opened " + file;
+
+      } catch (error) {
+        if (!tab.closed) {
+          tab.document.body.innerHTML =
+            "<h2>Unable to load " + file + "</h2>";
+        }
+
+        document.getElementById("status").textContent =
+          "Failed to load " + file;
+      }
+    }
+  </script>
+</body>
+</html>
