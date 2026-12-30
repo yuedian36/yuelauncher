@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b12">
   <title>月's Launcher</title>
 
   <style>
@@ -57,6 +58,7 @@
       text-align: left;
       cursor: pointer;
       transition: .2s;
+      font-family: inherit;
     }
 
     .launch:hover {
@@ -90,9 +92,10 @@
     .hint {
       color: #929bb1;
       font-size: 12px;
+      margin-top: 3px;
     }
 
-    @media(max-width: 450px) {
+    @media (max-width: 450px) {
       .grid {
         gap: 10px;
       }
@@ -106,54 +109,115 @@
 
 <body>
   <main>
-
     <h1><span>月</span>'s Launcher</h1>
 
-    <section class="grid">
-
-      <button class="launch" onclick="launch('opm')">
-        <div class="icon">O</div>
-        <div class="name">Opium</div>
-        <div class="hint">Open app ↗</div>
-      </button>
-
-      <button class="launch" onclick="launch('zaka')">
-        <div class="icon">Z</div>
-        <div class="name">Zaka</div>
-        <div class="hint">Open app ↗</div>
-      </button>
-
-      <button class="launch" onclick="launch('tutoring')">
-        <div class="icon">N</div>
-        <div class="name">Noahs Tutoring</div>
-        <div class="hint">Open app ↗</div>
-      </button>
-
-      <button class="launch" onclick="launch('math')">
-        <div class="icon">G</div>
-        <div class="name">GN-math</div>
-        <div class="hint">Open app ↗</div>
-      </button>
-
-    </section>
-
+    <section class="grid" id="launcher"></section>
   </main>
 
   <script>
-    // GitHub Raw URLs
-    const FILES = {
-      opm: "https://raw.githubusercontent.com/yuedian36/yuelauncher/main/opm.html",
-      zaka: "https://raw.githubusercontent.com/yuedian36/yuelauncher/main/zka.html",
-      tutoring: "https://raw.githubusercontent.com/yuedian36/yuelauncher/main/noaht.html",
-      math: "https://raw.githubusercontent.com/yuedian36/yuelauncher/main/gn.html"
+    // ==========================================
+    // APP CONFIGURATION
+    // Edit this JSON to manage your applications.
+    // ==========================================
+
+    const APPS = [
+      {
+        "name": "Opium",
+        "file": "opm.html",
+        "icon": "O"
+      },
+      {
+        "name": "Zaka",
+        "file": "zka.html",
+        "icon": "Z"
+      },
+      {
+        "name": "Noahs Tutoring",
+        "file": "noaht.html",
+        "icon": "N"
+      },
+      {
+        "name": "GN-math",
+        "file": "gn.html",
+        "icon": "G"
+      },
+      {
+        "name": "BestSpark",
+        "file": "bs.html",
+        "icon": "B"
+      }
+    ];
+
+    // ==========================================
+    // GITHUB CONFIGURATION
+    // ==========================================
+
+    const CONFIG = {
+      username: "yuedian36",
+      repository: "yuelauncher",
+      branch: "main"
     };
 
+    // ==========================================
+    // AUTOMATIC URL GENERATION
+    // ==========================================
+
+    const BASE_URL =
+      `https://raw.githubusercontent.com/${CONFIG.username}/${CONFIG.repository}/${CONFIG.branch}/`;
+
+    // ==========================================
+    // GENERATE LAUNCHER BUTTONS
+    // ==========================================
+
+    const launcher = document.getElementById("launcher");
+
+    APPS.forEach((app, index) => {
+      const button = document.createElement("button");
+
+      button.className = "launch";
+      button.type = "button";
+
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = app.icon || "?";
+
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = app.name;
+
+      const hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = "Open app ↗";
+
+      button.append(icon, name, hint);
+
+      button.addEventListener("click", () => {
+        launch(app.file);
+      });
+
+      launcher.appendChild(button);
+    });
+
+    // ==========================================
+    // LAUNCH APPLICATION
+    // ==========================================
+
     async function launch(file) {
-      const url = FILES[file];
+      if (!file || typeof file !== "string") return;
 
-      if (!url) return;
+      // Only allow filenames, not arbitrary URLs.
+      if (
+        file.includes("/") ||
+        file.includes("\\") ||
+        !file.endsWith(".html")
+      ) {
+        alert("Invalid app filename.");
+        return;
+      }
 
-      // Open about:blank immediately to prevent popup blocking
+      const url = BASE_URL + encodeURIComponent(file);
+
+      // Open tab immediately to prevent popup blocking.
       const tab = window.open("about:blank", "_blank");
 
       if (!tab) {
@@ -161,7 +225,7 @@
         return;
       }
 
-      // Loading screen
+      // Loading screen.
       tab.document.open();
       tab.document.write(`
         <!DOCTYPE html>
@@ -189,7 +253,6 @@
       tab.document.close();
 
       try {
-        // Fetch HTML from GitHub
         const response = await fetch(url, {
           cache: "no-cache"
         });
@@ -200,7 +263,6 @@
 
         const html = await response.text();
 
-        // Display fetched HTML in about:blank
         if (tab.closed) return;
 
         tab.document.open();
@@ -220,8 +282,15 @@
               padding:30px;
             ">
               <h2>Failed to load app</h2>
-              <p>${error.message}</p>
+              <p>${error.message.replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+              })[char])}</p>
               <p>Check that the repository is public and the file exists.</p>
+              <p>Requested file: ${file}</p>
             </body>
             </html>
           `);
@@ -230,6 +299,5 @@
       }
     }
   </script>
-
 </body>
 </html>
