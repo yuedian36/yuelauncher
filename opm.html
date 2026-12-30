@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>APStudy | Math and Language Arts Tutoring</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #fff;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #status-wrap {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 16px;
+        gap: 10px;
+        z-index: 10;
+      }
+      #status { font-size: 1.3rem; font-weight: 600; }
+      #detail {
+        font-size: 0.85rem;
+        color: #9ca3af;
+        font-family: monospace;
+        max-width: 90vw;
+        word-break: break-word;
+        white-space: pre-wrap;
+      }
+      #relay-frame {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        border: none;
+        display: none;
+        z-index: 20;
+        background: #000;
+      }
+      #controls {
+        position: fixed;
+        bottom: 10px;
+        right: 10px;
+        z-index: 30;
+        display: none;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      #controls button {
+        background: rgba(18, 18, 22, 0.88);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        opacity: 0.65;
+      }
+      #controls button:hover {
+        opacity: 1;
+        background: #fff;
+        color: #000;
+      }
+    </style>
+</head>
+<body>
+    <div id="status-wrap">
+      <div id="status">Loading relays...</div>
+      <div id="detail"></div>
+    </div>
+
+    <iframe id="relay-frame" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"></iframe>
+
+    <div id="controls">
+      <button id="sf-btn" type="button">?sf: OFF</button>
+      <button id="open-btn" type="button">Open Tab</button>
+      <button id="next-btn" type="button">Switch Relay</button>
+    </div>
+
+    <script>
+      (async function () {
+        const statusEl = document.getElementById("status");
+        const detailEl = document.getElementById("detail");
+        const wrapEl = document.getElementById("status-wrap");
+        const frameEl = document.getElementById("relay-frame");
+        const controlsEl = document.getElementById("controls");
+        const sfBtn = document.getElementById("sf-btn");
+        const openBtn = document.getElementById("open-btn");
+        const nextBtn = document.getElementById("next-btn");
+
+        const setStatus = (msg, sub) => {
+          statusEl.textContent = msg;
+          if (sub !== undefined) detailEl.textContent = sub;
+        };
+
+        // Keep handshake echo active in case a relay posts to window.parent
+        window.addEventListener("message", (e) => {
+          if (e.source && e.source === frameEl.contentWindow) {
+            try {
+              e.source.postMessage(e.data, "*");
+            } catch {}
+          }
+        });
+
+        const mirrors = [
+          "https://cdn.jsdelivr.net/gh/lightspeedsystems-inc/relay@main/",
+          "https://fastly.jsdelivr.net/gh/lightspeedsystems-inc/relay@main/",
+          "https://gcore.jsdelivr.net/gh/lightspeedsystems-inc/relay@main/",
+          "https://testingcf.jsdelivr.net/gh/lightspeedsystems-inc/relay@main/",
+          "https://originfastly.jsdelivr.net/gh/lightspeedsystems-inc/relay@main/",
+          "https://cdn.statically.io/gh/lightspeedsystems-inc/relay@main/",
+          "https://rawcdn.githack.com/lightspeedsystems-inc/relay/main/",
+          "https://raw.githack.com/lightspeedsystems-inc/relay/main/"
+        ];
+
+        const cacheBust = Math.floor(Date.now() / 60000);
+        let urls = [];
+
+        for (let i = 0; i < mirrors.length; i++) {
+          const base = mirrors[i];
+          setStatus("Fetching relay list...", `Mirror ${i + 1}/${mirrors.length}: ${base}`);
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 5000);
+            const res = await fetch(`${base}relays.js?v=${cacheBust}`, { signal: ctrl.signal });
+            clearTimeout(t);
+            if (!res.ok) continue;
+            const text = await res.text();
+            urls = text
+              .split("\n")
+              .map(l => l.trim())
+              .filter(l => l.includes(".") && l.includes("/") && l.includes(":"));
+            if (urls.length) {
+              window.RELAY_DOMAIN = base;
+              break;
+            }
+          } catch {}
+        }
+
+        if (!urls.length) {
+          setStatus("Failed to load relays.js", "All mirrors failed or returned an empty list.");
+          return;
+        }
+
+        let currentIdx = 0;
+        let useSf = false;
+
+        const buildTarget = (u) => {
+          if (!useSf) return u;
+          return u + (u.includes("?") ? "&" : "?") + "sf";
+        };
+
+        function mountRelay(idx) {
+          currentIdx = ((idx % urls.length) + urls.length) % urls.length;
+          const target = buildTarget(urls[currentIdx]);
+          setStatus("Opening relay...", target);
+          sfBtn.textContent = useSf ? "?sf: ON" : "?sf: OFF";
+          frameEl.src = target;
+          frameEl.style.display = "block";
+          wrapEl.style.display = "none";
+          controlsEl.style.display = "flex";
+          if (urls.length <= 1) nextBtn.style.display = "none";
+        }
+
+        sfBtn.addEventListener("click", () => {
+          useSf = !useSf;
+          mountRelay(currentIdx);
+        });
+
+        openBtn.addEventListener("click", () => {
+          const target = buildTarget(urls[currentIdx]);
+          const win = window.open("about:blank", "_blank");
+          if (!win || win.closed) {
+            window.open(target, "_blank", "noopener");
+            return;
+          }
+          win.document.open();
+          win.document.write(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Google Docs</title>' +
+            '<link rel="icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico">' +
+            '<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;background:#000}</style>' +
+            '</head><body><iframe src="' + target + '" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"></iframe></body></html>'
+          );
+          win.document.close();
+        });
+
+        nextBtn.addEventListener("click", () => mountRelay(currentIdx + 1));
+
+        setStatus("Testing relays...", `Checking ${urls.length} endpoints...`);
+        try {
+          const winnerIdx = await Promise.any(
+            urls.map((u, idx) => {
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), 5000);
+              return fetch(u, { mode: "no-cors", signal: ctrl.signal })
+                .then(() => { clearTimeout(t); return idx; });
+            })
+          );
+          mountRelay(winnerIdx);
+        } catch {
+          mountRelay(0);
+        }
+      })();
+    </script>
+</body>
+</html>
