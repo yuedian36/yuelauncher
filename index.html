@@ -117,41 +117,39 @@
   <script>
     // ==========================================
     // APP CONFIGURATION
-    // Edit this JSON to manage your applications.
     // ==========================================
 
     const APPS = [
       {
-        "name": "Opium",
-        "file": "opm.html",
-        "icon": "O"
+        name: "Opium",
+        file: "opm.html",
+        icon: "O"
       },
       {
-        "name": "Zaka",
-        "file": "zka.html",
-        "icon": "Z"
+        name: "Zaka",
+        file: "zka.html",
+        icon: "Z"
       },
       {
-        "name": "Noahs Tutoring",
-        "file": "noaht.html",
-        "icon": "N"
+        name: "Noahs Tutoring",
+        file: "noaht.html",
+        icon: "N"
       },
       {
-        "name": "GN-math",
-        "file": "gn.html",
-        "icon": "G"
+        name: "GN-math",
+        file: "gn.html",
+        icon: "G"
       },
       {
-        "name": "BestSpark",
-        "file": "bs.html",
-        "icon": "B"
+        name: "BestSpark",
+        file: "bs.html",
+        icon: "B"
       },
-       {
-        "name": "Game WebSight",
-        "file": "gwebsi.html",
-        "icon": "G"
+      {
+        name: "Game WebSight",
+        file: "gwebsi.html",
+        icon: "G"
       }
-      
     ];
 
     // ==========================================
@@ -177,7 +175,7 @@
 
     const launcher = document.getElementById("launcher");
 
-    APPS.forEach((app, index) => {
+    APPS.forEach((app) => {
       const button = document.createElement("button");
 
       button.className = "launch";
@@ -206,12 +204,13 @@
 
     // ==========================================
     // LAUNCH APPLICATION
+    // ABOUT:BLANK + BLOB + IFRAME
     // ==========================================
 
     async function launch(file) {
       if (!file || typeof file !== "string") return;
 
-      // Only allow filenames, not arbitrary URLs.
+      // Validate filename.
       if (
         file.includes("/") ||
         file.includes("\\") ||
@@ -223,7 +222,10 @@
 
       const url = BASE_URL + encodeURIComponent(file);
 
-      // Open tab immediately to prevent popup blocking.
+      // ========================================
+      // OPEN ABOUT:BLANK
+      // ========================================
+
       const tab = window.open("about:blank", "_blank");
 
       if (!tab) {
@@ -231,14 +233,29 @@
         return;
       }
 
-      // Loading screen.
+      // ========================================
+      // LOADING SCREEN
+      // ========================================
+
       tab.document.open();
+
       tab.document.write(`
         <!DOCTYPE html>
         <html>
         <head>
           <title>Loading...</title>
+
           <style>
+            * {
+              box-sizing: border-box;
+            }
+
+            html, body {
+              margin: 0;
+              width: 100%;
+              height: 100%;
+            }
+
             body {
               background: #090b12;
               color: white;
@@ -246,19 +263,23 @@
               display: flex;
               justify-content: center;
               align-items: center;
-              height: 100vh;
-              margin: 0;
             }
           </style>
         </head>
+
         <body>
           <h2>Loading...</h2>
         </body>
         </html>
       `);
+
       tab.document.close();
 
       try {
+        // ======================================
+        // FETCH HTML FROM GITHUB
+        // ======================================
+
         const response = await fetch(url, {
           cache: "no-cache"
         });
@@ -269,25 +290,86 @@
 
         const html = await response.text();
 
-        if (tab.closed) return;
+        // ======================================
+        // CREATE HTML BLOB
+        // ======================================
 
-        tab.document.open();
-        tab.document.write(html);
-        tab.document.close();
+        const blob = new Blob(
+          [html],
+          {
+            type: "text/html;charset=utf-8"
+          }
+        );
+
+        // ======================================
+        // CREATE BLOB URL
+        // ======================================
+
+        const blobURL = URL.createObjectURL(blob);
+
+        if (tab.closed) {
+          URL.revokeObjectURL(blobURL);
+          return;
+        }
+
+        // ======================================
+        // EMBED BLOB IN ABOUT:BLANK
+        // ======================================
+
+        const iframe = tab.document.createElement("iframe");
+
+        iframe.id = "app";
+        iframe.src = blobURL;
+
+        iframe.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          border: none;
+          display: block;
+          background: #090b12;
+        `;
+
+        // Replace loading screen with iframe.
+        tab.document.body.replaceChildren(iframe);
+
+        // Set page title.
+        tab.document.title = file;
+
+        // ======================================
+        // CLEAN UP BLOB URL
+        // ======================================
+
+        // Keep Blob alive while iframe is using it.
+        // Revoke it when the tab is closed.
+
+        const cleanup = setInterval(() => {
+          if (tab.closed) {
+            URL.revokeObjectURL(blobURL);
+            clearInterval(cleanup);
+          }
+        }, 1000);
 
       } catch (error) {
+
+        // ======================================
+        // ERROR SCREEN
+        // ======================================
+
         if (!tab.closed) {
-          tab.document.open();
-          tab.document.write(`
-            <!DOCTYPE html>
-            <html>
-            <body style="
+          tab.document.body.innerHTML = `
+            <div style="
               background:#090b12;
               color:white;
-              font-family:system-ui;
+              min-height:100vh;
               padding:30px;
+              font-family:system-ui,sans-serif;
             ">
+
               <h2>Failed to load app</h2>
+
               <p>${error.message.replace(/[&<>"']/g, char => ({
                 "&": "&amp;",
                 "<": "&lt;",
@@ -295,12 +377,16 @@
                 '"': "&quot;",
                 "'": "&#39;"
               })[char])}</p>
-              <p>Check that the repository is public and the file exists.</p>
+
+              <p>
+                Check that the repository is public
+                and the file exists.
+              </p>
+
               <p>Requested file: ${file}</p>
-            </body>
-            </html>
-          `);
-          tab.document.close();
+
+            </div>
+          `;
         }
       }
     }
