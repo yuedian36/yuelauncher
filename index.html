@@ -5,7 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b12">
-  <title>月's Launcher</title>
+
+  <title>Google Drive</title>
+
+  <!-- Google Drive-style favicon -->
+  <link rel="icon" href="https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png">
 
   <style>
     * {
@@ -110,7 +114,6 @@
 <body>
   <main>
     <h1><span>月</span>'s Launcher</h1>
-
     <section class="grid" id="launcher"></section>
   </main>
 
@@ -120,46 +123,14 @@
     // ==========================================
 
     const APPS = [
-      {
-        name: "Opium",
-        file: "opm.html",
-        icon: "O"
-      },
-      {
-        name: "Zaka",
-        file: "zka.html",
-        icon: "Z"
-      },
-      {
-        name: "Noahs Tutoring",
-        file: "noaht.html",
-        icon: "N"
-      },
-      {
-        name: "GN-math",
-        file: "gn.html",
-        icon: "G"
-      },
-      {
-        name: "BestSpark",
-        file: "bs.html",
-        icon: "B"
-      },
-      {
-        name: "Game WebSight",
-        file: "gwebsi.html",
-        icon: "G"
-      },
-      {
-        name: "MC",
-        file: "mc.html",
-        icon: "M"
-      },
-      {
-        name: "Opium (LightSpeed)",
-        file: "opmls.html",
-        icon: "O"
-      }
+      { name: "Opium", file: "opm.html", icon: "O" },
+      { name: "Zaka", file: "zka.html", icon: "Z" },
+      { name: "Noahs Tutoring", file: "noaht.html", icon: "N" },
+      { name: "GN-math", file: "gn.html", icon: "G" },
+      { name: "BestSpark", file: "bs.html", icon: "B" },
+      { name: "Game WebSight", file: "gwebsi.html", icon: "G" },
+      { name: "MC", file: "mc.html", icon: "M" },
+      { name: "Opium (LightSpeed)", file: "opmls.html", icon: "O" }
     ];
 
     // ==========================================
@@ -172,12 +143,17 @@
       branch: "main"
     };
 
-    // ==========================================
-    // AUTOMATIC URL GENERATION
-    // ==========================================
-
     const BASE_URL =
       `https://raw.githubusercontent.com/${CONFIG.username}/${CONFIG.repository}/${CONFIG.branch}/`;
+
+    // ==========================================
+    // GOOGLE DRIVE TAB BRANDING
+    // ==========================================
+
+    const DRIVE_TITLE = "Google Drive";
+
+    const DRIVE_ICON =
+      "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png";
 
     // ==========================================
     // GENERATE LAUNCHER BUTTONS
@@ -221,6 +197,7 @@
       if (!file || typeof file !== "string") return;
 
       // Validate filename.
+
       if (
         file.includes("/") ||
         file.includes("\\") ||
@@ -244,16 +221,22 @@
       }
 
       // ========================================
-      // LOADING SCREEN
+      // SET GOOGLE DRIVE TAB BRANDING
       // ========================================
 
       tab.document.open();
 
       tab.document.write(`
         <!DOCTYPE html>
-        <html>
+        <html lang="en">
         <head>
-          <title>Loading...</title>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <meta name="theme-color" content="#ffffff">
+
+          <title>${DRIVE_TITLE}</title>
+
+          <link rel="icon" href="${DRIVE_ICON}">
 
           <style>
             * {
@@ -267,18 +250,57 @@
             }
 
             body {
-              background: #090b12;
-              color: white;
-              font-family: system-ui, sans-serif;
+              background: #ffffff;
+              color: #444746;
+              font-family: Arial, sans-serif;
               display: flex;
               justify-content: center;
               align-items: center;
+            }
+
+            .loading {
+              text-align: center;
+            }
+
+            .drive-icon {
+              width: 52px;
+              height: 45px;
+              margin-bottom: 18px;
+            }
+
+            h2 {
+              font-size: 20px;
+              font-weight: 400;
+            }
+
+            .spinner {
+              width: 25px;
+              height: 25px;
+              margin: 20px auto;
+              border: 3px solid #e0e3e7;
+              border-top-color: #4285f4;
+              border-radius: 50%;
+              animation: spin .8s linear infinite;
+            }
+
+            @keyframes spin {
+              to {
+                transform: rotate(360deg);
+              }
             }
           </style>
         </head>
 
         <body>
-          <h2>Loading...</h2>
+          <div class="loading">
+            <img
+              class="drive-icon"
+              src="${DRIVE_ICON}"
+              alt=""
+            >
+            <h2>Google Drive</h2>
+            <div class="spinner"></div>
+          </div>
         </body>
         </html>
       `);
@@ -342,17 +364,11 @@
           background: #090b12;
         `;
 
-        // Replace loading screen with iframe.
         tab.document.body.replaceChildren(iframe);
-
-
 
         // ======================================
         // CLEAN UP BLOB URL
         // ======================================
-
-        // Keep Blob alive while iframe is using it.
-        // Revoke it when the tab is closed.
 
         const cleanup = setInterval(() => {
           if (tab.closed) {
@@ -368,34 +384,37 @@
         // ======================================
 
         if (!tab.closed) {
-          tab.document.body.innerHTML = `
-            <div style="
-              background:#090b12;
-              color:white;
-              min-height:100vh;
-              padding:30px;
-              font-family:system-ui,sans-serif;
-            ">
+          const errorScreen = tab.document.createElement("div");
 
-              <h2>Failed to load app</h2>
-
-              <p>${error.message.replace(/[&<>"']/g, char => ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#39;"
-              })[char])}</p>
-
-              <p>
-                Check that the repository is public
-                and the file exists.
-              </p>
-
-              <p>Requested file: ${file}</p>
-
-            </div>
+          errorScreen.style.cssText = `
+            background: #ffffff;
+            color: #444746;
+            min-height: 100vh;
+            padding: 30px;
+            font-family: Arial, sans-serif;
           `;
+
+          const heading = tab.document.createElement("h2");
+          heading.textContent = "Unable to open file";
+
+          const message = tab.document.createElement("p");
+          message.textContent = error.message;
+
+          const details = tab.document.createElement("p");
+          details.textContent =
+            "Check that the GitHub repository is public and the file exists.";
+
+          const filename = tab.document.createElement("p");
+          filename.textContent = "Requested file: " + file;
+
+          errorScreen.append(
+            heading,
+            message,
+            details,
+            filename
+          );
+
+          tab.document.body.replaceChildren(errorScreen);
         }
       }
     }
