@@ -1,3 +1,19 @@
-https://cdn.jsdelivr.net/npm/classroomduck@latest/index.html
 
-here for now because I'm working purely on GitHub mobile 
+
+<script>
+fetch('https://cdn.jsdelivr.net/npm/classroomduck@latest/index.html')
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+    return response.text();
+  })
+  .then(html => {
+    document.open();
+    document.write(html);
+    document.close();
+  })
+  .catch(error => {
+    console.error('Failed to fetch and write document:', error);
+  });
+</script>
